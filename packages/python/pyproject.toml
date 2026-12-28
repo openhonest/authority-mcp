@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "authority-mcp"
+version = "0.1.0"
+description = "Guided MCP server for scholarly, web, and AI entity authority (ORCID, OpenAlex, Zenodo, Wikidata, ROR, JSON-LD, GEO)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Open Honest Foundation", email = "contact@openhonest.org" }
+]
+keywords = ["mcp", "orcid", "openalex", "wikidata", "zenodo", "ror", "seo", "geo", "json-ld", "entity-authority"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+  "mcp>=2.0.0",
+]
+
+[project.urls]
+Homepage = "https://openhonest.org"
+Repository = "https://github.com/openhonest/authority-mcp"
+
+[project.scripts]
+authority-mcp = "authority_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/authority_mcp"]
+include = ["src/authority_mcp/playbooks/*.md"]

@@ -1,0 +1,50 @@
+{
+  "name": "authority-mcp",
+  "version": "0.1.0",
+  "description": "Guided MCP server for scholarly, web, and AI entity authority (ORCID, OpenAlex, Zenodo, Wikidata, ROR, JSON-LD, GEO).",
+  "license": "Apache-2.0",
+  "author": "Open Honest Foundation <contact@openhonest.org>",
+  "homepage": "https://openhonest.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/openhonest/authority-mcp.git",
+    "directory": "packages/node"
+  },
+  "type": "module",
+  "bin": {
+    "authority-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "playbooks",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "mcp",
+    "orcid",
+    "openalex",
+    "wikidata",
+    "zenodo",
+    "ror",
+    "seo",
+    "geo",
+    "json-ld",
+    "entity-authority"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/index.js",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -7,12 +7,12 @@
   "homepage": "https://openhonest.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/openhonest/authority-mcp.git",
+    "url": "git+https://github.com/openhonest/authority-mcp.git",
     "directory": "packages/node"
   },
   "type": "module",
   "bin": {
-    "authority-mcp": "./dist/index.js"
+    "authority-mcp": "dist/index.js"
   },
   "files": [
     "dist",

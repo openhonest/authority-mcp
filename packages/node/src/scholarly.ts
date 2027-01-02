@@ -1,8 +1,100 @@
 import { normalizeOrcid } from "./state.js";
 
-export const API_UA = "authority-mcp/0.1.1 (+https://github.com/openhonest/authority-mcp; mailto:contact@openhonest.org)";
+export const API_UA = "authority-mcp/0.1.2 (+https://github.com/openhonest/authority-mcp; mailto:contact@openhonest.org)";
 export const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+const DEFAULT_MIN_INTERVAL_MS = 250;
+const DEFAULT_MAX_PER_MINUTE = 30;
+const MAX_RATE_LIMIT_RETRIES = 2;
+const MAX_RETRY_AFTER_MS = 10000;
+
+export class HostRateLimiter {
+  private readonly minIntervalMs: number;
+  private readonly maxPerMinute: number;
+  private readonly lastReq = new Map<string, number>();
+  private readonly windows = new Map<string, number[]>();
+
+  constructor(minIntervalMs?: number, maxPerMinute = DEFAULT_MAX_PER_MINUTE) {
+    const envRaw = process.env.AUTHORITY_MCP_RATE_LIMIT_MS?.trim();
+    if (typeof minIntervalMs === "number") {
+      this.minIntervalMs = Math.max(0, minIntervalMs);
+    } else if (envRaw && /^\d+$/.test(envRaw)) {
+      this.minIntervalMs = Math.max(0, Number.parseInt(envRaw, 10));
+    } else {
+      this.minIntervalMs = DEFAULT_MIN_INTERVAL_MS;
+    }
+    this.maxPerMinute = Math.max(1, maxPerMinute);
+  }
+
+  async wait(url: string): Promise<void> {
+    let host = "";
+    try {
+      host = new URL(url).hostname.toLowerCase();
+    } catch {
+      return;
+    }
+    if (!host) return;
+
+    while (true) {
+      const now = Date.now();
+      let win = this.windows.get(host);
+      if (!win) {
+        win = [];
+        this.windows.set(host, win);
+      }
+      while (win.length > 0 && now - win[0] >= 60_000) {
+        win.shift();
+      }
+      let sleepMs = 0;
+      if (win.length >= this.maxPerMinute) {
+        sleepMs = Math.max(sleepMs, 60_000 - (now - win[0]));
+      }
+      const last = this.lastReq.get(host);
+      if (last !== undefined && this.minIntervalMs > 0) {
+        const gap = this.minIntervalMs - (now - last);
+        if (gap > sleepMs) sleepMs = gap;
+      }
+      if (sleepMs <= 0) {
+        this.lastReq.set(host, now);
+        win.push(now);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, Math.min(sleepMs, 5000)));
+    }
+  }
+}
+
+export const rateLimiter = new HostRateLimiter();
+
+export async function rateLimitWait(url: string): Promise<void> {
+  await rateLimiter.wait(url);
+}
+
+function retryAfterMs(headers: Headers, attempt: number): number {
+  const raw = headers.get("retry-after");
+  if (raw) {
+    const secs = Number.parseFloat(raw.trim());
+    if (Number.isFinite(secs)) {
+      return Math.max(500, Math.min(Math.round(secs * 1000), MAX_RETRY_AFTER_MS));
+    }
+  }
+  return Math.min(1000 * 2 ** attempt, MAX_RETRY_AFTER_MS);
+}
+
+async function fetchWithRateLimit(url: string, init: RequestInit): Promise<Response> {
+  for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt += 1) {
+    await rateLimitWait(url);
+    const resp = await fetch(url, init);
+    if (resp.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
+      const waitMs = retryAfterMs(resp.headers, attempt);
+      await new Promise((r) => setTimeout(r, waitMs));
+      continue;
+    }
+    return resp;
+  }
+  throw new Error(`Rate limited fetching ${url}`);
+}
 
 const ROBOTS_META_RE =
   /<meta\s+[^>]*name=["']robots["'][^>]*content=["']([^"']+)["']|<meta\s+[^>]*content=["']([^"']+)["'][^>]*name=["']robots["']/i;
@@ -12,7 +104,7 @@ const RISKY_PRIVACY_URL_RE =
 const SELF_PUBLISHED_REPOS = ["zenodo", "osf", "figshare", "preprints.org", "github"];
 
 export async function httpGetJson(url: string, timeoutMs = 20000): Promise<any> {
-  const resp = await fetch(url, {
+  const resp = await fetchWithRateLimit(url, {
     headers: { "User-Agent": API_UA, Accept: "application/json" },
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -28,7 +120,7 @@ export async function httpGetHtml(
   useBrowserUa = false,
   timeoutMs = 20000
 ): Promise<{ status: number; body: string; headers: Record<string, string>; finalUrl: string }> {
-  const resp = await fetch(url, {
+  const resp = await fetchWithRateLimit(url, {
     headers: {
       "User-Agent": useBrowserUa ? BROWSER_UA : API_UA,
       Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",

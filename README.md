@@ -1,6 +1,6 @@
 # authority-mcp
 
-[![M8ven Score](https://m8ven.ai/badge/mcp/openhonest-authority-mcp-h87u2v?v=f10f2123442f842ad6afe17f0d027003)](https://m8ven.ai/mcp/openhonest-authority-mcp-h87u2v?s=readme)
+[![M8ven Score](https://m8ven.ai/badge/mcp/openhonest/authority-mcp)](https://m8ven.ai/mcp/openhonest/authority-mcp?s=readme)
 
 An open-source Model Context Protocol (MCP) server from the [Open Honest Foundation](https://openhonest.org) that guides researchers, authors, founders, and programmers through building a coherent, verifiable public identity across scholarly knowledge graphs, search engines, and AI answer engines (GEO).
 
@@ -83,6 +83,12 @@ python3 scripts/sync_playbooks.py
 # Run cross-runtime contract tests (tests both Python and Node servers)
 python3 spec/contract_test.py
 ```
+
+## Privacy, Network & Rate Limiting
+
+`authority-mcp` runs locally over `stdio`, collects zero telemetry, and keeps `~/.authority-mcp/profile.json` strictly on your machine. Outbound HTTP requests are read-only queries to public scholarly/reference APIs (`pub.orcid.org`, `api.openalex.org`, `zenodo.org`, `www.wikidata.org`, `api.datacite.org`, `api.crossref.org`, `api.ror.org`, `en.wikipedia.org`, `doi.org`) plus any public website URLs you explicitly ask `audit_site_entity_graph` to inspect. All outbound requests pass through a per-host client-side rate limiter (`250 ms` minimum spacing, `30 req/min` cap per host, bounded `429 Retry-After` backoff; configurable via `AUTHORITY_MCP_RATE_LIMIT_MS`).
+
+Full details: [PRIVACY.md](https://github.com/openhonest/authority-mcp/blob/main/PRIVACY.md).
 
 ## License
 

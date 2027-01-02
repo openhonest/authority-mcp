@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "authority-mcp"
-version = "0.1.1"
+version = "0.1.2"
 description = "Guided MCP server for scholarly, web, and AI entity authority (ORCID, OpenAlex, Zenodo, Wikidata, ROR, JSON-LD, GEO)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -31,6 +31,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://openhonest.org"
 Repository = "https://github.com/openhonest/authority-mcp"
+"Privacy Policy" = "https://github.com/openhonest/authority-mcp/blob/main/PRIVACY.md"
 
 [project.scripts]
 authority-mcp = "authority_mcp.server:main"

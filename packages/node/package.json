@@ -1,6 +1,6 @@
 {
   "name": "authority-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Guided MCP server for scholarly, web, and AI entity authority (ORCID, OpenAlex, Zenodo, Wikidata, ROR, JSON-LD, GEO).",
   "license": "Apache-2.0",
   "author": "Open Honest Foundation <contact@openhonest.org>",

@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from .scholarly import API_UA, http_get_html, http_get_json
+from .scholarly import API_UA, http_get_html, http_get_json, rate_limit_wait
 
 AI_BOTS = ("GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Googlebot", "Bingbot")
 
@@ -124,6 +124,7 @@ def _walk_jsonld(obj: Any, types: set[str], ids: set[str], same_as: set[str], da
 
 def _check_url_live(url: str) -> dict[str, Any]:
     try:
+        rate_limit_wait(url)
         req = urllib.request.Request(url, headers={"User-Agent": API_UA}, method="HEAD")
         with urllib.request.urlopen(req, timeout=15) as r:
             return {"url": url, "status": r.status, "ok": r.status < 400, "note": ""}

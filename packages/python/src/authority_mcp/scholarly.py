@@ -1,8 +1,12 @@
 """Live public-API diagnostics for scholarly knowledge graphs (ORCID, OpenAlex, Zenodo, Wikidata, DataCite/ROR)."""
 from __future__ import annotations
 
+from collections import deque
 import json
+import os
 import re
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -10,11 +14,95 @@ from typing import Any
 
 from .state import normalize_orcid
 
-API_UA = "authority-mcp/0.1.1 (+https://github.com/openhonest/authority-mcp; mailto:contact@openhonest.org)"
+API_UA = "authority-mcp/0.1.2 (+https://github.com/openhonest/authority-mcp; mailto:contact@openhonest.org)"
 BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
+
+DEFAULT_MIN_INTERVAL_MS = 250
+DEFAULT_MAX_PER_MINUTE = 30
+MAX_RATE_LIMIT_RETRIES = 2
+MAX_RETRY_AFTER_S = 10.0
+
+
+class HostRateLimiter:
+    """Polite per-host client-side rate limiter (min interval + 60s sliding window)."""
+
+    def __init__(self, min_interval_ms: int | None = None, max_per_minute: int = DEFAULT_MAX_PER_MINUTE) -> None:
+        env_ms = os.environ.get("AUTHORITY_MCP_RATE_LIMIT_MS")
+        if min_interval_ms is not None:
+            interval_ms = max(0, min_interval_ms)
+        elif env_ms is not None and env_ms.strip().isdigit():
+            interval_ms = max(0, int(env_ms.strip()))
+        else:
+            interval_ms = DEFAULT_MIN_INTERVAL_MS
+        self.min_interval_s = interval_ms / 1000.0
+        self.max_per_minute = max(1, max_per_minute)
+        self._lock = threading.Lock()
+        self._last_req: dict[str, float] = {}
+        self._windows: dict[str, deque[float]] = {}
+
+    def wait(self, url: str) -> None:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        if not host:
+            return
+        while True:
+            sleep_for = 0.0
+            with self._lock:
+                now = time.monotonic()
+                win = self._windows.setdefault(host, deque())
+                while win and (now - win[0]) >= 60.0:
+                    win.popleft()
+                if len(win) >= self.max_per_minute:
+                    sleep_for = max(sleep_for, 60.0 - (now - win[0]))
+                last = self._last_req.get(host)
+                if last is not None and self.min_interval_s > 0:
+                    gap = self.min_interval_s - (now - last)
+                    if gap > sleep_for:
+                        sleep_for = gap
+                if sleep_for <= 0:
+                    self._last_req[host] = now
+                    win.append(now)
+                    return
+            time.sleep(min(sleep_for, 5.0))
+
+
+RATE_LIMITER = HostRateLimiter()
+
+
+def rate_limit_wait(url: str) -> None:
+    RATE_LIMITER.wait(url)
+
+
+def _retry_after_seconds(headers: Any, attempt: int) -> float:
+    raw = None
+    if headers is not None:
+        try:
+            raw = headers.get("Retry-After") or headers.get("retry-after")
+        except Exception:
+            raw = None
+    if raw is not None:
+        try:
+            return max(0.5, min(float(str(raw).strip()), MAX_RETRY_AFTER_S))
+        except ValueError:
+            pass
+    return min(1.0 * (2 ** attempt), MAX_RETRY_AFTER_S)
+
+
+def _urlopen_with_rate_limit(req: urllib.request.Request, timeout: int) -> Any:
+    url = req.full_url
+    for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
+        rate_limit_wait(url)
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < MAX_RATE_LIMIT_RETRIES:
+                wait_s = _retry_after_seconds(e.headers, attempt)
+                e.close()
+                time.sleep(wait_s)
+                continue
+            raise
 
 ROBOTS_META_RE = re.compile(
     r'<meta\s+[^>]*name=["\']robots["\'][^>]*content=["\']([^"\']+)["\']|'
@@ -34,7 +122,7 @@ def http_get_json(url: str, headers: dict[str, str] | None = None, timeout: int 
     if headers:
         req_headers.update(headers)
     req = urllib.request.Request(url, headers=req_headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _urlopen_with_rate_limit(req, timeout=timeout) as resp:
         raw = resp.read().decode("utf-8", errors="replace")
         return json.loads(raw) if raw.strip() else {}
 
@@ -45,7 +133,7 @@ def http_get_html(url: str, use_browser_ua: bool = False, timeout: int = 20) -> 
         "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
     }
     req = urllib.request.Request(url, headers=req_headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _urlopen_with_rate_limit(req, timeout=timeout) as resp:
         body = resp.read().decode("utf-8", errors="replace")
         hdrs = {k.lower(): v for k, v in resp.headers.items()}
         return resp.status, body, hdrs, resp.geturl()

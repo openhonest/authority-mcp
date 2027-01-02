@@ -1,4 +1,4 @@
-import { API_UA, httpGetHtml, httpGetJson } from "./scholarly.js";
+import { API_UA, httpGetHtml, httpGetJson, rateLimitWait } from "./scholarly.js";
 
 const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Googlebot", "Bingbot"];
 
@@ -31,6 +31,7 @@ function walkJsonLd(obj: any, types: Set<string>, ids: Set<string>, sameAs: Set<
 
 async function checkUrlLive(url: string) {
   try {
+    await rateLimitWait(url);
     const resp = await fetch(url, {
       method: "HEAD",
       headers: { "User-Agent": API_UA },

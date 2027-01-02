@@ -31,7 +31,7 @@ const PLAYBOOKS: Array<{ slug: string; title: string; description: string }> = [
 
 const server = new McpServer({
   name: "authority-mcp",
-  version: "0.1.1",
+  version: "0.1.2",
 });
 
 function textResult(obj: any) {

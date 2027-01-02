@@ -7,6 +7,9 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+
+from . import __version__
 
 from .generators import VALID_ARTIFACTS, generate_artifact as _generate_artifact
 from .scholarly import (
@@ -37,7 +40,7 @@ PLAYBOOK_SLUGS = (
     "05-books-software-hygiene",
 )
 
-mcp = MCPServer("authority-mcp")
+mcp = MCPServer("authority-mcp", version=__version__)
 
 
 def _dump(obj: Any) -> str:
@@ -49,7 +52,14 @@ def _dump(obj: Any) -> str:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=False,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    )
+)
 def init_profile(
     name: str,
     hub_url: str,
@@ -86,13 +96,27 @@ def init_profile(
     return _dump(upsert_profile(updates))
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    )
+)
 def get_roadmap() -> str:
     """Return the user's saved profile, 5-phase progress summary, and single highest-leverage next step."""
     return _dump(build_roadmap_view(load_state()))
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=False,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    )
+)
 def update_step_status(
     step_id: str,
     status: str,
@@ -106,7 +130,14 @@ def update_step_status(
         raise ToolError(str(e)) from e
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    )
+)
 def audit_orcid(orcid: str = "", expected_domains: list[str] | None = None) -> str:
     """Audit a live ORCID public record for biography, owned domain links, duplicate work titles, and mis-typed OSF registrations."""
     prof = load_state().get("profile", {})
@@ -115,7 +146,14 @@ def audit_orcid(orcid: str = "", expected_domains: list[str] | None = None) -> s
     return _dump(_audit_orcid(target_orcid, expected_domains=doms))
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    )
+)
 def audit_openalex(
     orcid: str = "",
     openalex_id: str = "",
@@ -132,7 +170,14 @@ def audit_openalex(
     )
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    )
+)
 def audit_zenodo_indexability(
     orcid: str = "",
     record_ids: list[str] | None = None,
@@ -151,7 +196,14 @@ def audit_zenodo_indexability(
     )
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    )
+)
 def audit_wikidata(
     wikidata_id: str = "",
     query_name: str = "",
@@ -168,14 +220,28 @@ def audit_wikidata(
     )
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    )
+)
 def audit_ror_readiness(organization_name: str = "") -> str:
     """Check DataCite and OpenAlex before filing a ROR request to verify the multi-author, non-self-published inclusion bar."""
     prof = load_state().get("profile", {})
     return _dump(_audit_ror_readiness(organization_name or prof.get("organization", "")))
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    )
+)
 def audit_site_entity_graph(
     urls: list[str] | None = None,
     expected_person_id: str = "",
@@ -194,13 +260,27 @@ def audit_site_entity_graph(
     )
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    )
+)
 def check_phrase_collision(phrase: str) -> str:
     """Test a candidate coined phrase against OpenAlex, Crossref, Wikidata, and Wikipedia before investing in DOIs or domains."""
     return _dump(_check_phrase_collision(phrase))
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    )
+)
 def generate_artifact(artifact_type: str, params_json: str = "{}") -> str:
     """Generate a ready-to-use authority artifact. artifact_type must be one of: person_jsonld, defined_term_jsonld, doi_landing_page, llms_txt, openalex_correction_packet, wikidata_statement_sheet."""
     try:

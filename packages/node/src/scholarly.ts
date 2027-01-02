@@ -1,6 +1,6 @@
 import { normalizeOrcid } from "./state.js";
 
-export const API_UA = "authority-mcp/0.1.0 (+https://github.com/openhonest/authority-mcp; mailto:contact@openhonest.org)";
+export const API_UA = "authority-mcp/0.1.1 (+https://github.com/openhonest/authority-mcp; mailto:contact@openhonest.org)";
 export const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 

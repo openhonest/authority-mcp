@@ -31,7 +31,7 @@ const PLAYBOOKS: Array<{ slug: string; title: string; description: string }> = [
 
 const server = new McpServer({
   name: "authority-mcp",
-  version: "0.1.0",
+  version: "0.1.1",
 });
 
 function textResult(obj: any) {
@@ -43,23 +43,31 @@ function errorResult(msg: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Tools (11 — exact parity with Python server)
+// Tools (11 — exact parity with Python server, explicit 4-hint annotations)
 // ---------------------------------------------------------------------------
 
-server.tool(
+server.registerTool(
   "init_profile",
-  "Create or update the user's local entity authority profile (~/.authority-mcp/profile.json) and return the 5-phase roadmap.",
   {
-    name: z.string(),
-    hub_url: z.string(),
-    orcid: z.string().optional(),
-    openalex_id: z.string().optional(),
-    wikidata_id: z.string().optional(),
-    organization: z.string().optional(),
-    github_handle: z.string().optional(),
-    domains: z.array(z.string()).optional(),
-    key_phrases: z.array(z.string()).optional(),
-    same_as: z.array(z.string()).optional(),
+    description: "Create or update the user's local entity authority profile (~/.authority-mcp/profile.json) and return the 5-phase roadmap.",
+    inputSchema: {
+      name: z.string(),
+      hub_url: z.string(),
+      orcid: z.string().optional(),
+      openalex_id: z.string().optional(),
+      wikidata_id: z.string().optional(),
+      organization: z.string().optional(),
+      github_handle: z.string().optional(),
+      domains: z.array(z.string()).optional(),
+      key_phrases: z.array(z.string()).optional(),
+      same_as: z.array(z.string()).optional(),
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   async (args) => {
     const updates: Record<string, any> = {
@@ -78,21 +86,37 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "get_roadmap",
-  "Return the user's saved profile, 5-phase progress summary, and single highest-leverage next step.",
-  {},
+  {
+    description: "Return the user's saved profile, 5-phase progress summary, and single highest-leverage next step.",
+    inputSchema: {},
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
   async () => textResult(buildRoadmapView(loadState()))
 );
 
-server.tool(
+server.registerTool(
   "update_step_status",
-  "Update a roadmap step status (pending, in_progress, done, blocked, skipped) with optional notes and evidence URL.",
   {
-    step_id: z.string(),
-    status: z.string(),
-    notes: z.string().optional(),
-    evidence_url: z.string().optional(),
+    description: "Update a roadmap step status (pending, in_progress, done, blocked, skipped) with optional notes and evidence URL.",
+    inputSchema: {
+      step_id: z.string(),
+      status: z.string(),
+      notes: z.string().optional(),
+      evidence_url: z.string().optional(),
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   async (args) => {
     try {
@@ -103,12 +127,20 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "audit_orcid",
-  "Audit a live ORCID public record for biography, owned domain links, duplicate work titles, and mis-typed OSF registrations.",
   {
-    orcid: z.string().optional(),
-    expected_domains: z.array(z.string()).optional(),
+    description: "Audit a live ORCID public record for biography, owned domain links, duplicate work titles, and mis-typed OSF registrations.",
+    inputSchema: {
+      orcid: z.string().optional(),
+      expected_domains: z.array(z.string()).optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args) => {
     const prof = loadState().profile || {};
@@ -116,13 +148,21 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "audit_openalex",
-  "Audit OpenAlex for missing ORCID attachment, orphaned works stranding citations, duplicate titles, split author IDs, and wrong auto-linked institutions.",
   {
-    orcid: z.string().optional(),
-    openalex_id: z.string().optional(),
-    expected_institution: z.string().optional(),
+    description: "Audit OpenAlex for missing ORCID attachment, orphaned works stranding citations, duplicate titles, split author IDs, and wrong auto-linked institutions.",
+    inputSchema: {
+      orcid: z.string().optional(),
+      openalex_id: z.string().optional(),
+      expected_institution: z.string().optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args) => {
     const prof = loadState().profile || {};
@@ -136,14 +176,22 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "audit_zenodo_indexability",
-  "Check Zenodo records for the undocumented unverified-account noindex trap and verify self-hosted DOI landing pages for Google Scholar readiness.",
   {
-    orcid: z.string().optional(),
-    record_ids: z.array(z.string()).optional(),
-    landing_page_urls: z.array(z.string()).optional(),
-    max_records: z.number().int().optional(),
+    description: "Check Zenodo records for the undocumented unverified-account noindex trap and verify self-hosted DOI landing pages for Google Scholar readiness.",
+    inputSchema: {
+      orcid: z.string().optional(),
+      record_ids: z.array(z.string()).optional(),
+      landing_page_urls: z.array(z.string()).optional(),
+      max_records: z.number().int().optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args) => {
     const prof = loadState().profile || {};
@@ -158,13 +206,21 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "audit_wikidata",
-  "Audit a Wikidata researcher item for P496 (ORCID), P856 (website), P10283 (OpenAlex), P213 (ISNI), P2037 (GitHub), and risky state-registry references.",
   {
-    wikidata_id: z.string().optional(),
-    query_name: z.string().optional(),
-    orcid: z.string().optional(),
+    description: "Audit a Wikidata researcher item for P496 (ORCID), P856 (website), P10283 (OpenAlex), P213 (ISNI), P2037 (GitHub), and risky state-registry references.",
+    inputSchema: {
+      wikidata_id: z.string().optional(),
+      query_name: z.string().optional(),
+      orcid: z.string().optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args) => {
     const prof = loadState().profile || {};
@@ -178,11 +234,19 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "audit_ror_readiness",
-  "Check DataCite and OpenAlex before filing a ROR request to verify the multi-author, non-self-published inclusion bar.",
   {
-    organization_name: z.string().optional(),
+    description: "Check DataCite and OpenAlex before filing a ROR request to verify the multi-author, non-self-published inclusion bar.",
+    inputSchema: {
+      organization_name: z.string().optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args) => {
     const prof = loadState().profile || {};
@@ -190,13 +254,21 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "audit_site_entity_graph",
-  "Audit live web pages for canonical @id consistency, JSON-LD, sameAs link rot, H1/meta hygiene, JS-only shells, llms.txt, robots.txt AI bots, and Cloudflare HTML cache / email-obfuscation traps.",
   {
-    urls: z.array(z.string()).optional(),
-    expected_person_id: z.string().optional(),
-    check_sameas_links: z.boolean().optional(),
+    description: "Audit live web pages for canonical @id consistency, JSON-LD, sameAs link rot, H1/meta hygiene, JS-only shells, llms.txt, robots.txt AI bots, and Cloudflare HTML cache / email-obfuscation traps.",
+    inputSchema: {
+      urls: z.array(z.string()).optional(),
+      expected_person_id: z.string().optional(),
+      check_sameas_links: z.boolean().optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args) => {
     const prof = loadState().profile || {};
@@ -211,21 +283,37 @@ server.tool(
   }
 );
 
-server.tool(
+server.registerTool(
   "check_phrase_collision",
-  "Test a candidate coined phrase against OpenAlex, Crossref, Wikidata, and Wikipedia before investing in DOIs or domains.",
   {
-    phrase: z.string(),
+    description: "Test a candidate coined phrase against OpenAlex, Crossref, Wikidata, and Wikipedia before investing in DOIs or domains.",
+    inputSchema: {
+      phrase: z.string(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
   },
   async (args) => textResult(await checkPhraseCollision(args.phrase))
 );
 
-server.tool(
+server.registerTool(
   "generate_artifact",
-  `Generate a ready-to-use authority artifact. artifact_type must be one of: ${VALID_ARTIFACTS.join(", ")}.`,
   {
-    artifact_type: z.string(),
-    params_json: z.string().optional(),
+    description: `Generate a ready-to-use authority artifact. artifact_type must be one of: ${VALID_ARTIFACTS.join(", ")}.`,
+    inputSchema: {
+      artifact_type: z.string(),
+      params_json: z.string().optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   async (args) => {
     let parsed: Record<string, any> = {};

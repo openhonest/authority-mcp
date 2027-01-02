@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "authority-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Guided MCP server for scholarly, web, and AI entity authority (ORCID, OpenAlex, Zenodo, Wikidata, ROR, JSON-LD, GEO)."
 readme = "README.md"
 license = { text = "Apache-2.0" }

@@ -134,9 +134,17 @@ def test_runtime(label: str, cmd: list[str], run_live: bool) -> dict:
             client.notify("notifications/initialized")
 
             tools_resp = client.request("tools/list")
-            tool_names = sorted(t["name"] for t in tools_resp["result"]["tools"])
+            tools_list = tools_resp["result"]["tools"]
+            tool_names = sorted(t["name"] for t in tools_list)
             assert tool_names == EXPECTED_TOOLS, f"{label}: tool mismatch {tool_names} != {EXPECTED_TOOLS}"
-            print(f"  [PASS] 11 tools match contract")
+            required_hints = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+            annotations_map = {}
+            for t in tools_list:
+                ann = t.get("annotations") or {}
+                for h in required_hints:
+                    assert isinstance(ann.get(h), bool), f"{label}: tool {t['name']} missing boolean annotation {h}: {ann}"
+                annotations_map[t["name"]] = {h: ann[h] for h in required_hints}
+            print(f"  [PASS] 11 tools + all 4 explicit boolean annotations match contract")
 
             res_resp = client.request("resources/list")
             res_uris = sorted(r["uri"] for r in res_resp["result"]["resources"])
@@ -259,7 +267,7 @@ def test_runtime(label: str, cmd: list[str], run_live: bool) -> dict:
                 }
                 print(f"  [PASS] Live public API checks: {live_summary}")
 
-            return {"playbooks": playbooks, "live": live_summary}
+            return {"playbooks": playbooks, "annotations": annotations_map, "live": live_summary}
         finally:
             client.close()
 
@@ -272,6 +280,9 @@ def main() -> int:
     node_out = test_runtime("node", ["node", str(ROOT / "packages" / "node" / "dist" / "index.js")], run_live)
 
     assert py_out["playbooks"] == node_out["playbooks"], "Playbook content diverged between Python and Node!"
+    assert py_out["annotations"] == node_out["annotations"], (
+        f"Tool annotations diverged between Python and Node: py={py_out['annotations']} vs node={node_out['annotations']}"
+    )
     if run_live:
         assert py_out["live"] == node_out["live"], f"Live verdict parity mismatch: py={py_out['live']} vs node={node_out['live']}"
 

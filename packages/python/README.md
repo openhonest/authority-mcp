@@ -1,5 +1,7 @@
 # authority-mcp
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/openhonest-authority-mcp-h87u2v?v=f10f2123442f842ad6afe17f0d027003)](https://m8ven.ai/mcp/openhonest-authority-mcp-h87u2v?s=readme)
+
 An open-source Model Context Protocol (MCP) server from the [Open Honest Foundation](https://openhonest.org) that guides researchers, authors, founders, and programmers through building a coherent, verifiable public identity across scholarly knowledge graphs, search engines, and AI answer engines (GEO).
 
 Instead of handing out a generic SEO checklist, `authority-mcp` encodes empirically discovered failure modes—Zenodo `noindex` traps, OpenAlex orphaned works and wrong auto-linked institutions, ROR multi-author eligibility rules, Wikidata privacy hazards, coined-phrase collisions, Cloudflare HTML caching and email-obfuscation 404 traps—and lets your AI assistant **run live read-only audits against your real profiles and websites**, track your progress phase by phase, and generate ready-to-use fix artifacts.
